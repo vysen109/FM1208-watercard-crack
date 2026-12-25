@@ -287,16 +287,16 @@ def run_flow(reader_port, emu_port, mode, target_raw, log):
             raise FlowError('真卡没有应答（SELECT/GET CHALLENGE 失败）。请把卡摆正贴紧读取板 (01) 天线。')
         log('RND = %s （真卡挑战，已保持射频场）' % rnd)
 
-        # 2) 模拟板 (02) 启动假卡
-        log('启动模拟板 (02) 假卡模拟（waterapp_sim）...')
+        # 2) 模拟板 (02) 启动模拟卡脚本
+        log('启动模拟板 (02) 模拟卡脚本（waterapp_sim）...')
         emu = ProcClient(CLIENT_EXE, CLIENT_CWD, client_env(),
                          [CLIENT_EXE, emu_port, '-f', '--incognito', '-c',
                           'script run waterapp_sim -u %s -r %s' % (uid, rnd)],
                          os.path.join(LOGDIR, 'flow_%s_emu.log' % ts))
         if not emu.wait_re(r'WATERAPP_SIM ready', 15):
-            raise FlowError('模拟板 (02) 假卡没有就绪。\n可能原因：模拟板停在上一次的模拟状态。\n'
+            raise FlowError('模拟板 (02) 模拟卡未就绪。\n可能原因：模拟板停在上一次的模拟状态。\n'
                             '解决方法：按一下 Proxmark3 (02) 模拟板上的物理按钮，等 1 秒后再试。')
-        log('假卡就绪（UID %s，RND %s），等待水控机认证 ...' % (uid, rnd))
+        log('模拟卡就绪（UID %s，RND %s），等待水控机认证 ...' % (uid, rnd))
 
         # 3) 等水控机发出 EXTERNAL AUTH
         r = emu.wait_re(r'EXTERNAL_AUTH\s+([0-9A-Fa-f]+)', 60)
@@ -403,7 +403,7 @@ def run_flow(reader_port, emu_port, mode, target_raw, log):
         return res
 
     finally:
-        # 收尾：尝试优雅结束假卡脚本（发回车），等待片刻；再兜底终止
+        # 收尾：尝试优雅结束模拟卡脚本（发回车），等待片刻；再兜底终止
         if emu is not None:
             try:
                 emu.send('')
@@ -660,7 +660,7 @@ class App:
                 self.status_lbl.configure(fg='#16a34a')
             else:
                 self.hex_var.set(a['hex'])
-                self.status_var.set('写入了但回读不一致！')
+                self.status_var.set('回读不一致，请重新读取确认')
                 self.status_lbl.configure(fg='#dc2626')
         else:
             self.hex_var.set(b['hex'])

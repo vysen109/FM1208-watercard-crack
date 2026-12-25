@@ -11,7 +11,7 @@
 
 ---
 
-## 🧰 Hardware Prerequisites (important — read first)
+## Hardware Prerequisites
 
 This method requires **two Proxmark3 readers**. The reference setup uses **two Proxmark3 Easy units (AT91SAM7S512, 512 KB Flash)**, both running the **same firmware and client build**, acting in two distinct roles:
 
@@ -37,24 +37,24 @@ The repository contains only the method, prerequisites, hardware/firmware versio
 
 ---
 
-## One-Sentence Summary
+## Summary
 
-A **keyless, counter-preserving, non-destructive** read/write technique: of the two Proxmark3 Easy units, the **reader board (01)** sits on the genuine card and lets the card do the cryptography, while the **emulator board (02)** sits on the terminal and talks to it; the man-in-the-middle simply forwards the terminal's real `EXTERNAL AUTH` ciphertext to the genuine card, entering a legitimate **authenticated session**. The one essential condition: **the genuine card must stay online on the reader board (01) the whole time**.
+**A keyless, counter-preserving, non-destructive read/write method**: the reader board (01) hosts the genuine card and handles authentication and record access; the emulator board (02) emulates the card toward the terminal. The tool forwards the terminal-generated `<CE>` (computed from the current `<RND>`) to the genuine card, establishing an authenticated session in which the 17-byte business record can be read or updated. **Essential condition: the genuine card stays online on the reader board (01).**
 
 > Full method paper: [`docs/00_MITM保活方法与实现路径.md`](docs/00_MITM保活方法与实现路径.md) (Chinese; this README summarizes it in English).
 
 ---
 
-## Why It Works Without the Key
+## Principle: Why No Key Is Needed
 
 FM1208-10 (FMCOS) grants access according to the card's internal **security status**, not according to "who is talking":
 
 1. Security status starts at 0 (unauthenticated); `READ / UPDATE` on protected files is rejected (`6982`).
 2. `GET CHALLENGE` makes the card produce an 8-byte `<RND>`; the terminal computes `<CE> = 3DES_K(<RND>)` with the shared 3DES key K and sends it back via `EXTERNAL AUTH`.
 3. After successful verification, the card elevates its security status **for the rest of the RF session** — subsequent reads/writes in the same session are allowed.
-4. As long as the field stays on and no DF is re-selected, the state persists. The card never verifies whether the current reader is the same terminal that authenticated.
+4. As long as the RF field remains on and no DF is re-selected, the state persists within the session; subsequent reads/writes only check security status, not the reader's identity.
 
-**Exploitation point**:
+**Key points**:
 
 - The genuine card on the **reader board (01)** first runs `GET CHALLENGE` to obtain `<RND>` and keeps the RF field on (`-k`).
 - The **emulator board (02)** replays the same `<RND>` as its own `GET CHALLENGE` response and is placed on the terminal.
@@ -105,7 +105,7 @@ FM1208-10 (FMCOS) grants access according to the card's internal **security stat
 | 3 | At runtime the client's `PATH` includes `<PROXSPACE>\msys2\ucrt64\bin;<PROXSPACE>\msys2\usr\bin` (or equivalent MSYS2 runtime dirs) |
 | 4 | Host has Python 3.8+ (the GUI uses standard-library tkinter only), or run the commands manually per the method paper |
 
-### D. Reference Hardware and Firmware Environment (per board)
+### D. Reference Hardware and Firmware Environment
 
 | Item | Proxmark3 (01) — Reader board | Proxmark3 (02) — Emulator board |
 |---|---|---|
@@ -136,19 +136,19 @@ FM1208-10 (FMCOS) grants access according to the card's internal **security stat
 
 ---
 
-## Implementation Path (4-Step Keep-Alive Flow)
+## Implementation Path
 
 ```text
 ┌──────────────────────────┐  ① SELECT → GET CHALLENGE → <RND> (-k keep field)  ┌──────────────┐
 │ Genuine card + Proxmark3 │ ◄────────────────────────────────────────────────── │ Host program │
 │ (01) Reader board        │                                                    │ (mitm_app)   │
 └───────────┬──────────────┘                                                    └──────┬───────┘
-            │ ④ EXTERNAL AUTH <CE> → 9000 (state elevated)                           │ ② start fake card
+            │ ④ EXTERNAL AUTH <CE> → 9000 (state elevated)                           │ ② start emulated card
             │ ⑤ READ / UPDATE RECORD                                                 │   waterapp_sim -u <UID> -r <RND>
             ▼                                                                        ▼
       authenticated session                              ┌──────────────────────────────────┐
       (read / write allowed)                             │ Proxmark3 (02) Emulator board    │
-                                                         │ (fake card) on terminal antenna  │
+                                                         │ (emulated card) on terminal antenna  │
                                                          └────────────────┬─────────────────┘
                                                                           │ ③ terminal: GET CHALLENGE → same <RND>
                                                                           │             EXTERNAL AUTH <CE>
@@ -163,7 +163,7 @@ FM1208-10 (FMCOS) grants access according to the card's internal **security stat
 3. **Intercept and forward `<CE>`**: the terminal sends `EXTERNAL AUTH <CE>`; the script prints `<CE>`; the host immediately sends it through reader board (01) to the genuine card, which replies `9000`.
 4. **Read/write and verify**: the genuine card is now authenticated. Reader board (01) runs `SELECT 0015 → READ RECORD`. For a write, build the new record, send `UPDATE RECORD 01`, `UPDATE RECORD 02`, then read back and compare.
 
-### 17-Byte Business Record Format (this case)
+### 17-Byte Business Record Format
 
 | Offset | Length | Field |
 |---|---|---|
@@ -178,7 +178,7 @@ Update rule: `cumulative = max(0, total − target)`, current time, sequence +1,
 
 ---
 
-## Data and Privacy Policy
+## Data Policy
 
 - This repository contains **no** real card UIDs, `<RND>`, `<CE>`, raw traces, balance/transaction records, keys or vendor backdoor keys.
 - All sample records, challenges and ciphertexts are **fictitious placeholders** (`<UID>`, `<RND>`, `<CE>`, `<17B>`).
@@ -247,7 +247,7 @@ Launch: `python tools\mitm_app.py` (Windows, Python 3.8+, stdlib only).
 ### 4. Operation
 
 1. Open the GUI and confirm the COM ports for **Proxmark3 (01)｜Reader board** and **Proxmark3 (02)｜Emulator board** (change manually or click Refresh if wrong).
-2. Click **"① Read balance"**: UID read → reader board (01) gets `<RND>` and keeps the field → emulator board (02) starts the fake card → wait for the terminal's `EXTERNAL AUTH` (up to 60 s) → forward it to the genuine card → read the record. **Trigger one normal read cycle on the terminal during this window.**
+2. Click **"① Read balance"**: UID read → reader board (01) gets `<RND>` and keeps the field → emulator board (02) starts the emulated card → wait for the terminal's `EXTERNAL AUTH` (up to 60 s) → forward it to the genuine card → read the record. **Trigger one normal read cycle on the terminal during this window.**
 3. Enter a target amount → click **"② Modify balance & verify by read-back"**: writes records 1/2 and reads back; success shows "写入成功 · 已回读验证".
 4. Logs are written to `logs/` (ignored by `.gitignore`).
 
@@ -257,7 +257,7 @@ Launch: `python tools\mitm_app.py` (Windows, Python 3.8+, stdlib only).
 
 | Symptom | Cause / Fix |
 |---|---|
-| Emulator board (02) reports fake card not ready | Board is stuck in previous emulation state; press the physical button on Proxmark3 (02), wait 1 s and retry |
+| Emulator board (02) reports emulated card not ready | Board is stuck in previous emulation state; press the physical button on Proxmark3 (02), wait 1 s and retry |
 | No UID / no response from genuine card | Card not centered on reader board (01) antenna; adjust and retry |
 | No `EXTERNAL AUTH` within 60 s | Emulator board (02) not on the terminal antenna area, or terminal did not start reading |
 | Genuine card rejects `<CE>` (no `9000`) | Genuine card moved (RND session lost) or mismatched `<CE>`; retry from the read step |
