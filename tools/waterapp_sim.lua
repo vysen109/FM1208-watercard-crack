@@ -1,7 +1,7 @@
 -- waterapp_sim.lua  --  模拟水卡 FM1208 waterapp 的只读 APDU 应答表
 -- 基于 iceman 官方 client/luascripts/hf_14a_simapdu.lua 改写（作者 Iceman, v1.0.0）
--- 用途：PM3-B（新板，需 >= 2026-11-29 master 固件，含 FLAG_SIM_APDU）模拟卡，
---       把每个 I-block 的 APDU 交给本脚本，按水控机真实交互顺序返回抓包得到的应答。
+-- 用途：Proxmark3 (02)｜模拟板（Proxmark3 Easy，需 iceman master 固件，含 FLAG_SIM_APDU）模拟卡，
+--       把每个 I-block 的 APDU 交给本脚本，按终端交互顺序返回应答（占位示例，使用前请替换为自有环境数据）。
 -- 用法：script run waterapp_sim [-h] [-t <type>] [-u <uid>] [-r <rnd16hex>]
 --   -u  UID，默认 A1B2C3D4（示例值）
 --   -r  GET CHALLENGE 返回的 8 字节挑战值（16 hex），默认 0000000000000000
