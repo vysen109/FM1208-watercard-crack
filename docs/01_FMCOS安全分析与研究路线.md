@@ -131,7 +131,7 @@ MF (3F00)  FCI: 6F15 840E "1PAY.SYS.DDF01" A503 880101  → FMCOS 主文件默�
 | Proxmark3 Max（VID_9AC4&PID_4B8F，COM5，固件 rfidreadermaker/proxmark3-max 2024-11-27） | 可用（当前 USB 掉线，需重插） |
 | 客户端 `<PM3_MAX_CLIENT>\proxmark3.exe` | 有 `hf 14a apdu/raw/sniff/reader`、`emv *`、Lua(SWIG)；**无 `hf fmcos`** |
 | PM3 GUI | 会独占 COM5，命令行前需退出 |
-| 手机 NFC（OPPO PKC110） | 可做 APDU 级黑盒读 |
+| 手机 NFC（Android 手机（型号略）） | 可做 APDU 级黑盒读 |
 
 ---
 
@@ -279,14 +279,16 @@ Phase 1 的零代价探测已做完，卡端无更多可挖。剩余工作：
 ## 9. FM1208 后门指令实测（2026-12-21 21:55）
 
 公开资料（Quarkslab, Teuwen 2024《MIFARE Classic: exposing the static encrypted nonce variant》）：
-复旦微 MIFARE Classic 兼容芯片（FM11RF08/FM11RF08S/FM11RF32/FM1208-10 等）存在**后门认证命令**，使用全体芯片通用的固定密钥即可认证通过，无需已知扇区 Key。FM11RF08 老代/ FM1208-10 的后门密钥 = A31667A8CEC1；FM11RF08S = A396EFA4E24F。
+复旦微 MIFARE Classic 兼容芯片（FM11RF08/FM11RF08S/FM11RF32/FM1208-10 等）存在**后门认证命令**，使用全体芯片通用的固定密钥即可认证通过，无需已知扇区 Key。FM11RF08 老代/ FM1208-10 的后门密钥 = <M1_BACKDOOR_KEY>；FM11RF08S = A396EFA4E24F。
 作用范围：仅 MIFARE Classic 兼容块（读/写块），**不涉及 FM1208 的 CPU/FMCOS 文件系统**。
 
 本机客户端情况：
 - hf fudan help/rdbl/dump/... 命令族存在，但执行均返回 "[+] Not implemented yet. Feel free to contribute!"（此 proxmark3-max 分支为空壳）。
-- 等效替代：hf mf rdbl -c 4 --blk N --key A31667A8CEC1（-c 4 = key A+offset，走的是后门认证路径）。普通 hf mf rdbl --blk N --key A31667A8CEC1 报 Auth error，而加 -c 4 后认证通过 → 后门通道确认可用。
+- 等效替代：hf mf rdbl -c 4 --blk N --key <M1_BACKDOOR_KEY>（-c 4 = key A+offset，走的是后门认证路径）。普通 hf mf rdbl --blk N --key <M1_BACKDOOR_KEY> 报 Auth error，而加 -c 4 后认证通过 → 后门通道确认可用。
 
-实测结果（oute2/fudan_backdoor_dump.ps1，dump 存 oute2/m1_backdoor_dump.json）：
+实测结果（
+oute2/fudan_backdoor_dump.ps1，dump 存 
+oute2/m1_backdoor_dump.json）：
 - 用后门认证对 16 个扇区全部 64 块逐一读，**64/64 全部读到**（多轮重试克服射频偶发丢帧）。
 - 48 个数据块：除 Block 0（出厂块 D2 AA 99 CF 2E 28 04 00 90 10 15 01 00 00 00 00）外**全部为 00**。
 - 16 个扇区尾块：全部为 00 00 00 00 00 00 FF 07 80 69 00 00 00 00 00 00（Key 字段读回为 0 是 M1 规范掩码；访问位为出厂默认 FF 07 80 69）。
@@ -296,7 +298,7 @@ Phase 1 的零代价探测已做完，卡端无更多可挖。剩余工作：
 
 ## 10. 第二张卡对比（2026-12-21 22:03–22:10）
 
-第二张卡：UID 52 52 34 CD，ATQA 0004，SAK 28，ATS 10 78 80 90 02 20 90 00 00 00 00 00 52 52 34 CD；hf mf info 指纹 Fudan FM1208-10，扇区 0/1 默认密钥 FFFF… 有效，后门密钥 A31667A8CEC1 有效，Block0 = 525234CD F9 28 04 00 90 10 15 01 00 00 00 00（BCC F9 与 UID 校验一致）。
+第二张卡：UID 52 52 34 CD，ATQA 0004，SAK 28，ATS 10 78 80 90 02 20 90 00 00 00 00 00 52 52 34 CD；hf mf info 指纹 Fudan FM1208-10，扇区 0/1 默认密钥 FFFF… 有效，后门密钥 <M1_BACKDOOR_KEY> 有效，Block0 = 525234CD F9 28 04 00 90 10 15 01 00 00 00 00（BCC F9 与 UID 校验一致）。
 FMCOS 侧：SELECT 3F00 返回 PSE FCI；waterapp FCI 与卡1 完全相同(6F10 8408 "waterapp" A504 9F080102)；SELECT 0015/0017 成功；未认证 READ BINARY/READ RECORD 均 6982；GET CHALLENGE 正常。
 
 ### 10.1 第二张卡完整交易（capture/trace_hf14a_21.txt，第25次嗅探，双向完整）
@@ -446,7 +448,7 @@ Tag RND：B2629D1A9E79A726、1EC2E449C62328DF、8A953BA0A9896EC5（第三条为�
 | SELECT 0015 / 0017、READ BINARY/RECORD | 均 `6A82` | 无应用文件、无记录 |
 | GET CHALLENGE `0084000008` | 两次分别 `B90CD1BC3C6B2A9F`、`803C1FE31E10B023`，均 9000 | OS 正常、RNG 工作 |
 | M1 块 0：`FFFFFFFFFFFF` | Auth error | 白卡 M1 默认密钥与原卡不同 |
-| M1 块 0：后门密钥 `A31667A8CEC1` | 读出 `87 55 A6 3E 4A 28 04 00 90 10 15 01 00 00 00 00` | **同厂同后门密钥**；仅能读 M1 区，与 FMCOS 无关 |
+| M1 块 0：后门密钥 `<M1_BACKDOOR_KEY>` | 读出 `87 55 A6 3E 4A 28 04 00 90 10 15 01 00 00 00 00` | **同厂同后门密钥**；仅能读 M1 区，与 FMCOS 无关 |
 
 **为何不可复制**：
 1. 空白 FM1208 只有 MF（含 PSE）与基础 OS；建 `3F01 / 0015 / 0017` 文件系统属于“个人化发卡”，需卡管理/传输密钥与发卡流程，普通 APDU 与 M1 后门密钥都做不到。
