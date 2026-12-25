@@ -3,7 +3,7 @@
 -- 用途：PM3-B（新板，需 >= 2026-11-29 master 固件，含 FLAG_SIM_APDU）模拟卡，
 --       把每个 I-block 的 APDU 交给本脚本，按水控机真实交互顺序返回抓包得到的应答。
 -- 用法：script run waterapp_sim [-h] [-t <type>] [-u <uid>] [-r <rnd16hex>]
---   -u  UID，默认 D2AA99CF
+--   -u  UID，默认 A1B2C3D4（示例值）
 --   -r  GET CHALLENGE 返回的 8 字节挑战值（16 hex），默认 0000000000000000
 --   -t  tag type，默认 4（ISO/IEC 14443-4）
 
@@ -14,8 +14,9 @@ local ansicolors = require('ansicolors')
 author = 'vysen109'
 version = 'v0.1'
 desc = [[
-Simulates the FM1208 waterapp CPU card (UID D2AA99CF) by answering APDUs from a
-captured real transaction. Any unknown APDU is answered 9000 and printed.
+Simulates an FM1208/FMCOS waterapp CPU card by answering APDUs from a configurable
+response table. Sample data below are placeholders - replace them with values
+captured in your own authorized lab environment. Unknown APDUs are answered 9000.
 Press <Enter> or the pm3 button to stop.
 ]]
 usage = [[
@@ -24,7 +25,7 @@ script run waterapp_sim [-h] [-t <type>] [-u <hex>] [-r <hex16>]
 arguments = [[
     -h             this help
     -t <type>      hf 14a sim tag type that answers RATS, not 1 or 2 (default 4)
-    -u <hex>       4, 7 or 10 byte UID (default D2AA99CF)
+    -u <hex>       4, 7 or 10 byte UID (default A1B2C3D4, example only)
     -r <hex16>     challenge RND answered to GET CHALLENGE (8 bytes, default 0000000000000000)
 ]]
 
@@ -32,13 +33,13 @@ local FLAG_SIM_APDU = 0x2000
 local FLAG_UID_IN_DATA = { [4] = 0x0010, [7] = 0x0020, [10] = 0x0030 }
 local PART = 512
 
--- 来自 capture/trace_iceman_1.txt 的真实应答
+-- 协议固定的 FCI 应答（示例；实际以自己环境为准）
 local FCI_PSE   = '6F15840E315041592E5359532E4444463031A5038801019000'
 local FCI_WATER = '6F1084087761746572617070A5049F0801029000'
--- 0015 文件 READ BINARY 40 字节内容: 16 字节非零前缀 + 24 个 0
-local DATA_0015 = '0112540354815010F34700F206350107' .. string.rep('00', 24)
--- 0017 记录 READ RECORD 01 BC 的 17 字节样本 (trace_iceman_1.txt 第一笔, 2026-12-24 19:12:34)
-local RECORD_SAMPLE = '5A030000C0230000261224191234B602B3'
+-- 0015 文件 READ BINARY 40 字节：占位示例（16 字节前缀 + 24 个 0），请替换为自己嗅探到的内容
+local DATA_0015 = 'A0A1A2A3A4A5A6A7A8A9AAABACADAEAF' .. string.rep('00', 24)
+-- 0017 记录 READ RECORD 01 BC 的 17 字节样本：虚构占位（余额 123.45 / 累计 50.00 / 2026-01-02 03:04:05 / 序号 7）
+local RECORD_SAMPLE = '3930000088130000260102030405070040'
 
 local rnd = '0000000000000000'
 
@@ -91,7 +92,7 @@ end
 
 local function main(args)
     local tagtype = 4
-    local uid = 'D2AA99CF'
+    local uid = 'A1B2C3D4'
     for o, a in getopt.getopt(args, 'ht:u:r:') do
         if o == 'h' then return help() end
         if o == 't' then tagtype = tonumber(a) end

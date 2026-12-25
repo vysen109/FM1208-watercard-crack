@@ -8,7 +8,7 @@ Windows 桌面 GUI (tkinter)
   2) 新板(模拟侧) 放在水控机感应区
   3) 打开本程序 → 读取余额 / 修改余额
 
-底层流程（与 route2/stageE_balance.py 相同）：
+底层流程（MITM 保活）：
   旧板: SELECT 3F00 -> SELECT 3F01(waterapp) -> GET CHALLENGE, -k 保持射频场
   新板: waterapp_sim -u <UID> -r <RND>   (假装成这张卡)
   水控机: GET CHALLENGE(拿到同 RND) -> EXTERNAL AUTH (CE)
@@ -560,7 +560,7 @@ class App:
         tk.Frame(ai, bg=card, width=20).grid(row=0, column=1)
 
         tk.Label(ai, text='②  目标余额 (元)：', bg=card, fg=txt, font=('Microsoft YaHei UI', 10)).grid(row=0, column=2, sticky='e')
-        self.amount_var = tk.StringVar(value='500.00')
+        self.amount_var = tk.StringVar(value='100.00')
         self.entry_amount = ttk.Entry(ai, textvariable=self.amount_var, width=12, justify='right')
         self.entry_amount.grid(row=0, column=3, padx=(4, 10))
         self.btn_write = ttk.Button(ai, text='修改余额并回读验证', style='Green.TButton', command=lambda: self.start('write'))
@@ -696,7 +696,7 @@ class App:
                     raise ValueError
                 target_raw = int(round(val * 100))
             except Exception:
-                self.append_log('!! 金额格式不对（例：500.00），请输入非负数字')
+                self.append_log('!! 金额格式不对（例：100.00），请输入非负数字')
                 return
 
         self.set_busy(True)
@@ -719,12 +719,14 @@ class App:
 
 def main():
     if '--selftest' in sys.argv:
-        # 简单自测：记录解析/构造
-        rec = '52030000C8230000261224191752B802D8'
+        # 简单自测：记录解析/构造（使用虚构示例数据，不对应任何真实卡片）
+        rec = '3930000088130000260102030405070040'
         d = parse_record(rec)
-        assert d['balance'] == 850 and d['cum'] == 9160 and d['checksum_ok']
-        new, info = build_record(rec, 50000, datetime.datetime(2026, 12, 24, 20, 7, 24))
-        assert new == '50C30000000000002612242007247F013A' or len(new) == 34
+        assert d['balance'] == 12345 and d['cum'] == 5000 and d['checksum_ok']
+        new, info = build_record(rec, 20000, datetime.datetime(2026, 1, 2, 3, 4, 6))
+        assert len(new) == 34 and new == '204E0000000000002601020304060800AC'
+        nd = parse_record(new)
+        assert nd['checksum_ok'] and nd['balance'] == 20000 and nd['seq'] == 8
         try:
             with open(os.path.join(LOGDIR, 'selftest.txt'), 'w', encoding='utf-8') as f:
                 f.write('SELFTEST OK ' + new + '\n')

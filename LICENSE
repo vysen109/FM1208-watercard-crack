@@ -19,3 +19,52 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+===============================================================================
+附加条款 / Additional Terms (applies to the entire repository: code and docs)
+===============================================================================
+
+The MIT License above is supplemented by the following mandatory terms. In
+case of any conflict between these Additional Terms and the MIT License, these
+Additional Terms shall prevail to the maximum extent permitted by applicable law.
+
+1. Non-Commercial Use Only / 禁止商用
+   You may NOT use, copy, modify, distribute, sublicense, or otherwise exploit
+   this repository (including its code, scripts, documentation and any
+   derivative works) for any commercial purpose, including but not limited to
+   selling, paid services, paid training, paid consulting, or incorporation
+   into commercial products or commercial security assessments, without the
+   prior written permission of the copyright holder.
+   不得将本仓库（含代码、脚本、文档及其衍生作品）用于任何商业目的，包括但不
+   限于出售、付费服务、付费培训、付费咨询，或并入商业产品/商业安全评估；未经
+   版权人事先书面许可，一律禁止。
+
+2. Legal and Authorized Use Only / 禁止非法用途
+   This repository is provided solely for learning, communication, protocol
+   study and authorized laboratory security research. You may NOT use it for
+   any illegal purpose, nor to access, read, clone, modify, bypass or attack
+   any device, card, system or network without explicit prior authorization
+   from its lawful owner. In particular, modifying the balance/records of any
+   real water card, campus card, access card, transit card or payment card for
+   personal gain is strictly prohibited.
+   本项目仅供学习交流、协议研究与经授权的实验室安全研究使用。严禁用于任何
+   非法目的，严禁未经合法授权访问、读取、复制、篡改、绕过或攻击任何设备、
+   卡片、系统或网络；严禁对现实中的水卡、校园卡、门禁卡、交通卡、支付卡等
+   进行余额/记录篡改或用于任何牟利、逃费、欺诈行为。
+
+3. Responsibility / 责任自负
+   You are solely responsible for ensuring that your use complies with all
+   applicable laws and regulations of your jurisdiction. The author assumes no
+   liability for any direct or indirect damages, losses, or legal consequences
+   arising from the use or misuse of this repository.
+   使用者应自行确保其使用行为符合所在地区的法律法规；因使用或滥用本项目造成
+   的任何直接或间接损失、损害或法律后果，均由使用者自行承担，作者不承担任何
+   连带责任。
+
+4. No Warranty / 无担保
+   The Software and documentation are provided "AS IS", without warranty of any
+   kind, as stated in the MIT License above.
+
+If you do not agree with any of the above terms, you must not use, copy, or
+distribute this repository.
+如不同意上述任一条款，请勿使用、复制或传播本仓库。
